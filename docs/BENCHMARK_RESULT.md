@@ -19,6 +19,17 @@ Benchmark script and methodology in the main repository:
 and
 [`scripts/benchmark_smollm_vs_ollama.py`](https://github.com/OjasCoder12/AnyNPU/blob/main/scripts/benchmark_smollm_vs_ollama.py).
 
+## Charts
+
+![Cycle-by-cycle decode throughput: AnyNPU vs Ollama](../benchmarks/charts/throughput_by_cycle.png)
+
+![Paired speedup per cycle: AnyNPU ÷ Ollama](../benchmarks/charts/paired_speedup_by_cycle.png)
+
+![Summary comparison: AnyNPU vs Ollama](../benchmarks/charts/summary_comparison.png)
+
+Charts are rendered from the raw JSON by
+[`scripts/plot_smollm_benchmark.py`](https://github.com/OjasCoder12/AnyNPU/blob/main/scripts/plot_smollm_benchmark.py).
+
 ## Configuration
 
 - Machine: Apple M1, 8 GB RAM, macOS arm64, shared/background-loaded
