@@ -108,7 +108,7 @@ by `anynpu llm info`.
 (`anynpu.torch_llm`, `anynpu llm bench --backend torch`, auto-selected on CUDA)
 now runs Hugging Face causal LMs on CUDA/MPS/CPU. On a Colab Tesla T4 it
 measured **20,238.96 tok/s median aggregate** at batch 1024, 32 tokens, with
-97.0% avg / 100% max GPU utilization (best 20,526.27; repeated runs 20.0k–22.1k),
+97.0% avg / 100% max GPU utilization (best 20,526.27; repeated runs 20.0k–22.4k),
 vs **521.51 tok/s median single-stream** for basic Ollama `smollm:135m` on the
 same T4 (38.8× aggregate; single-stream AnyNPU Torch 33.32 tok/s vs Ollama
 521.51, so the 20k result is batched aggregate, not single-user latency). The

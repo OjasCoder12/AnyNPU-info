@@ -9,7 +9,8 @@ Rust `anynpu-llm` engine. Old charts are kept below alongside the new T4 charts.
 **Headline: AnyNPU crossed 20,000 tokens/s on a Tesla T4 — 20,238.96 tok/s
 median aggregate at batch 1024 and 32 generated tokens, with 97.0% average /
 100% max GPU utilization.** Repetition checks reached 21,885.42 (batch 1024)
-and 22,123.13 tok/s (batch 1536). On the same T4, basic Ollama `smollm:135m`
+and 22,123.13 tok/s (batch 1536); a later post-fix verification reached
+22,220.29 tok/s median (best 22,381.2, 99.5% avg / 100% max GPU utilization). On the same T4, basic Ollama `smollm:135m`
 (default runtime, single-stream, `num_predict=32`) measured **521.51 tok/s
 median / 589.13 best** over 30 cycles. The batched aggregate is **38.8× higher**;
 on a single stream (batch 1) AnyNPU Torch measured 33.32 tok/s, so Ollama is
@@ -54,7 +55,7 @@ Charts are rendered from the raw JSON by
 - Ollama ran with default/basic settings and only `num_predict=32`; some
   cycles stopped early at EOS (`eval_count` 7–18) but decode tokens/s uses
   `eval_count / eval_duration`.
-- T4 runs are cloud/shared; repeated AnyNPU runs measured 20.0k–22.1k tok/s.
+- T4 runs are cloud/shared; repeated AnyNPU runs measured 20.0k–22.4k tok/s.
 
 ## Apple M1 CPU: AnyNPU Rust Q4 engine vs basic Ollama
 
