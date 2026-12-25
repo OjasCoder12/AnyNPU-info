@@ -233,6 +233,20 @@ flowchart LR
 
 Full details, raw data and caveats: [docs/BENCHMARK_RESULT.md](docs/BENCHMARK_RESULT.md) and [docs/NATIVE_RUST_LLM.md](docs/NATIVE_RUST_LLM.md).
 
+### SmolLM-135M CPU benchmark charts vs basic Ollama
+
+![SmolLM-135M benchmark summary: AnyNPU vs Ollama](benchmarks/charts/summary_comparison.png)
+
+![Cycle-by-cycle decode throughput: AnyNPU vs Ollama](benchmarks/charts/throughput_by_cycle.png)
+
+![Paired speedup per cycle: AnyNPU ÷ Ollama](benchmarks/charts/paired_speedup_by_cycle.png)
+
+Red bars are the 8/30 cycles where Ollama was faster under shared-machine load.
+Raw data and reproduction:
+[benchmarks/smollm-135m-m1-cpu.json](benchmarks/smollm-135m-m1-cpu.json),
+[docs/BENCHMARK_RESULT.md](docs/BENCHMARK_RESULT.md), and the main repository's
+[benchmarks/README.md](https://github.com/OjasCoder12/AnyNPU/blob/main/benchmarks/README.md).
+
 ---
 
 ## End-to-end request flow
