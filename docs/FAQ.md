@@ -2,7 +2,7 @@
 
 ## Is AnyNPU a kernel driver?
 
-No. It is a **user-mode runtime driver layer** written in Python. It detects NPU hardware and installed vendor runtimes, configures ONNX Runtime execution providers and PyTorch training devices, creates sessions, verifies outputs and manages caches. You still install the vendor's OS driver and runtime (Qualcomm QNN, Intel OpenVINO, AMD Vitis AI / Ryzen AI, Apple Core ML, Android NNAPI, CUDA, ROCm, PyTorch NPU plugins, ...). AnyNPU never installs drivers or changes system settings.
+No. It is a **user-mode runtime driver layer** primarily written in Python with a std-only Rust core reached through a versioned C ABI. It detects NPU hardware and installed vendor runtimes, configures ONNX Runtime execution providers and PyTorch training devices, creates sessions, verifies outputs and manages caches. You still install the vendor's OS driver and runtime (Qualcomm QNN, Intel OpenVINO, AMD Vitis AI / Ryzen AI, Apple Core ML, Android NNAPI, CUDA, ROCm, PyTorch NPU plugins, ...). AnyNPU never installs drivers or changes system settings.
 
 ## Does AnyNPU make every model faster on an NPU?
 
@@ -40,12 +40,19 @@ No. `peak_loaded_bytes` sums the file sizes of concurrently loaded stages as a p
 
 `run`, `infer`, `AutoModel` and `NPUDriver.create_session` accept plan directories (auto-detected) or `--low-memory` for ONNX files. `bench` and `tune` create candidate sessions directly from a source ONNX model/bundle; run the source model for tuning and the plan for low-RAM execution.
 
-## What was actually verified for 0.5.0?
+## Does AnyNPU run LLMs? How fast is it?
+
+Yes, through the std-only Rust `anynpu-llm` engine (`anynpu llm info/generate/bench`). It supports Llama/Mistral/Qwen2/SmolLM-style transformers, SafeTensors loading, paged KV cache with prefix caching, continuous batching with chunked prefill, streaming/cancellation, repeat-penalty sampling and F32/Q8/Q4 block-64 weights with ARMv8.2 SDOT kernels and a persistent CPU worker pool.
+
+On Apple M1 (8 GB, CPU-only because Metal initialization fails in this VM), SmolLM-135M Q4 block-64 with 32 generated tokens measured **393.2 tok/s median** (best 475.2) vs basic Ollama `smollm:135m` Q4_0 **350.4 tok/s median** (best 426.6) in the final alternating benchmark (+10–12%), up from 6.57 tok/s for the previous scalar F32 engine. Under heavy background load the order reversed (~358.8 vs 398.7 tok/s, −10%), so treat this as parity-to-slightly faster under moderate load, not a guaranteed win. Q4 is lossy: SmolLM-135M greedy output degenerates without `--repeat-penalty 1.1`; Q8 is the quality-preserving reduced-memory mode; F32 is the reference. FlashAttention, GPU/NPU offload, device-resident weights and a Rust-native BPE tokenizer are not implemented yet and are reported honestly by `anynpu llm info`. Details: [NATIVE_RUST_LLM.md](NATIVE_RUST_LLM.md).
+
+## What was actually verified?
 
 **Tests and smoke test**
 
-- Full suite: **342 passed** with optional extras (`onnx`, PyTorch, Transformers, scikit-learn); **318 passed, 24 skipped** in the base environment without `onnx`.
-- Smoke test: **25 passed, 0 failed, 0 skipped** with extras; **20 passed, 0 failed, 1 skipped** without `onnx`.
+- Python base suite without `onnx`: **359 passed, 24 skipped**; with optional extras (`onnx`, PyTorch, Transformers, scikit-learn): **383 passed**.
+- Rust workspace: **81 passed** (`cd rust && cargo test --workspace`); release build succeeds.
+- Smoke test: **20 passed, 0 failed, 1 skipped** without `onnx`; lint clean.
 
 **Real end-to-end on Apple Silicon macOS**
 
@@ -69,10 +76,11 @@ No. `peak_loaded_bytes` sums the file sizes of concurrently loaded stages as a p
 - `anynpu serve` serializes accelerator jobs, has no built-in TLS, and serves ONNX/bundles only.
 - Quantization accuracy depends on calibration data; validate prepared outputs against the float model.
 - TorchScript archives, joblib/scikit-learn pickles and ONNX models are code-like input; only load trusted models.
+- The Rust LLM engine is CPU-only (no FlashAttention/GPU/NPU offload/device-resident weights/native BPE/tiled prefill yet); Q4 is lossy and needs repeat penalty 1.1 on SmolLM-135M greedy, Q8/F32 are quality modes, and CPU throughput varies with background load. Vendor accelerator capability declarations remain hardware-validation-pending.
 
 ## How does the tuning cache work?
 
-Key: `model SHA-256 + platform slug + mode + ONNX Runtime version`. Values include every provider's latency, parity result and errors. Writes are atomic to `~/.anynpu/tuning.json` (overridable via `ANYNPU_HOME`). A cached provider is ignored if it is no longer available. `anynpu tuning --clear` deletes the cache.
+Key: workload-aware — `model SHA-256` plus architecture, backend, hardware, driver/firmware, runtime versions, mode, batch size, input/output sequence lengths, dtype, quantization, concurrency and power state. Values include the system fingerprint, measured workload, repeated-trial statistics, parity results and errors; selection uses bootstrap 95% confidence intervals and a minimum improvement margin (default 5%) with the CPU baseline as default. Writes are atomic to `~/.anynpu/tuning.json` (overridable via `ANYNPU_HOME`). A cached provider is ignored if it is no longer available or the workload fingerprint differs. `anynpu tuning --clear` deletes the cache. Use `anynpu profile MODEL` for real per-op execution attribution.
 
 ## Why use successive halving instead of measuring every policy fully?
 

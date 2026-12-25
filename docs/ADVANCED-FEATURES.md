@@ -15,7 +15,8 @@ This page explains what makes AnyNPU's approach different from a thin wrapper ar
 | NPUs without training support | Not supported | Not applicable | Needs PyTorch NPU plugin | `train-head`: extract features on any NPU provider, train portable CPU linear head (frozen-backbone linear probing) |
 | Quantization for NPUs | Manual vendor tooling | Separate tools | N/A | `anynpu prepare`: static shape fixing, QDQ (uint8/uint16 activations, uint8/int8 weights, per-channel, synthetic or real calibration), dynamic weight-only quantization, validation report |
 | Extending to new silicon | Fork/patch wrapper | Custom EP C++ work | Custom device plugin | `anynpu.providers` Python entry-point registry, provider spec catalog, alias/ranking integration |
-| Observability | Log lines | Errors only | Print statements | Structured JSON for every command: hardware report, provider attempts, parity diff, tuning results, training search trials/diagnosis, low-RAM stage stats, server metrics |
+| Observability | Log lines | Errors only | Print statements | Structured JSON for every command: hardware/capability report, provider attempts, parity diff, tuning trials/CI, real ORT trace per-op profiling, training search trials/diagnosis, low-RAM stage stats, server metrics |
+| Native runtime layer | None (Python only) | C++ EP internals | PyTorch C++ | Std-only Rust workspace behind a versioned C ABI: capability contracts, bounded memory manager, quantization/SafeTensors/scheduler crates and an optimized CPU LLM engine with paged KV, continuous batching, Q4/Q8 SDOT kernels and repeat-penalty sampling |
 
 ## The Adaptive Training Engine: why this combination is uncommon
 
@@ -65,5 +66,7 @@ Mapping a weight file does not by itself stop ONNX Runtime from materializing al
 - Mixed precision and TF32 can change convergence; validate accuracy on your task.
 - Low-RAM staging is ONNX-only, requires `onnx` for preparation, duplicates weights on disk, and trades reload latency for RAM unless more stages are cached.
 - `bench`/`tune` operate on source ONNX models/bundles; low-RAM plans run through `run`, `infer`, `AutoModel` and `NPUDriver`.
+- The Rust LLM engine is a CPU implementation (no FlashAttention, GPU/NPU offload, device-resident weights, tiled prefill GEMM or Rust-native BPE tokenizer yet). Its Q4 mode is lossy on tiny models (SmolLM-135M greedy output degenerates without repeat penalty 1.1; Q8/F32 are quality references), and measured throughput varies with shared-machine load: final alternating CPU benchmark was ~393 tok/s median vs basic Ollama Q4_0 ~350 tok/s (+10–12%), while a heavy-load run was ~10% slower. GPU/Metal was not measured because Metal initialization fails in this VM.
+- Capability declarations for vendor NPU/GPU providers are conservative (`implemented_hardware_validation_pending`); only CPU ONNX Runtime, PyTorch CPU, Core ML EP trace and CPU Rust/PyTorch paths were physically run here.
 
-See [FAQ.md](FAQ.md) for the full verification and limitation summary.
+See [FAQ.md](FAQ.md) for the full verification and limitation summary and [NATIVE_RUST_LLM.md](NATIVE_RUST_LLM.md) for the native core and LLM benchmark details.

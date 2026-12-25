@@ -17,6 +17,7 @@ This repository is the documentation companion to the main AnyNPU code repositor
 | [Adaptive Training Engine](docs/TRAINING.md) | Profile → search → diagnose → execute/checkpoint, search space, gradient-accumulation equivalence, saved policies and reports |
 | [Low-RAM staged execution](docs/LOWRAM.md) | Disk-backed ONNX stages, safe graph cuts, bounded LRU cache, activation release, plan format and memory accounting |
 | [Advanced features](docs/ADVANCED-FEATURES.md) | Why the architecture is different from a thin provider wrapper or a plain session loader |
+| [Native Rust core and fast CPU LLM runtime](docs/NATIVE_RUST_LLM.md) | Versioned capability contracts, real ORT profiling, memory manager, confidence tuning, Rust crate workspace, Q4/Q8 SDOT kernels, SmolLM-135M benchmark vs basic Ollama and honest caveats |
 | [FAQ and verification](docs/FAQ.md) | Honest answers about scope, hardware coverage, measured results and limitations |
 | [Diagram index](docs/DIAGRAMS.md) | All diagrams in this repository with their sources |
 
@@ -27,6 +28,8 @@ This repository is the documentation companion to the main AnyNPU code repositor
 ![AnyNPU architecture overview](diagrams/architecture.svg)
 
 AnyNPU is a **user-mode runtime layer**, not a kernel driver. It sits between models and the vendor software stacks already installed on the machine, and makes them behave as one accelerator. Vendor OS drivers and runtimes (Qualcomm QNN, Intel OpenVINO, AMD Vitis AI / Ryzen AI, Apple Core ML, Android NNAPI, CUDA, ROCm, PyTorch device plugins) are still required; AnyNPU detects them, configures them, verifies them with measurements, and falls back safely when one cannot run the model.
+
+On top of the Python ONNX Runtime orchestrator, the main repository now ships a **std-only Rust workspace** (`anynpu-core`, `anynpu-api`, `anynpu-cli`, `anynpu-device`, `anynpu-memory`, `anynpu-tensor`, `anynpu-scheduler`, `anynpu-model`, `anynpu-llm`, `anynpu-bench`, `anynpu-quant`, `anynpu-python`) reached through a small versioned C ABI. It provides capability contracts, a bounded memory manager, profiling/tuning statistics, SafeTensors integrity, quantization kernels and an optimized CPU transformer engine; see [Native Rust core and fast CPU LLM runtime](docs/NATIVE_RUST_LLM.md).
 
 ```mermaid
 flowchart TB
@@ -84,7 +87,7 @@ flowchart TB
 
 ---
 
-## The four advanced systems
+## Advanced systems
 
 ### 1. NPU driver and measured provider selection
 
@@ -205,6 +208,31 @@ flowchart TB
 
 Details: [docs/INFERENCE.md](docs/INFERENCE.md) and [docs/ADVANCED-FEATURES.md](docs/ADVANCED-FEATURES.md).
 
+### 5. Native Rust core, execution proof, memory and fast CPU LLM runtime
+
+```mermaid
+flowchart LR
+  CLI["anynpu CLI / Python API"] --> ORT["ONNX Runtime execution providers"]
+  CLI --> NAT["_native.py ctypes bridge"]
+  NAT --> FFI["anynpu-python C ABI (versioned, panic-isolated)"]
+  FFI --> CORE["anynpu-core contracts + worker pool"]
+  FFI --> MEM["anynpu-memory bounded pool"]
+  FFI --> BENCH["anynpu-bench bootstrap CI + workload keys"]
+  FFI --> LLM["anynpu-llm transformer engine"]
+  LLM --> KV["paged KV cache + prefix cache"]
+  LLM --> Q["Q4/Q8 block-64 SDOT kernels"]
+  LLM --> SCHED["continuous batching + chunked prefill"]
+  ORT --> PROF["anynpu profile: per-op attribution + execution state"]
+```
+
+- **Capability contracts and reliability**: versioned `ProviderSpec` (contract version 1, optional minimum ONNX Runtime version), validated plugin loading with isolated failures and diagnostics, conservative capability declarations with explicit verified vs hardware-validation-pending labels, and provider conformance/health checks.
+- **Execution proof**: `anynpu profile` parses real ONNX Runtime traces into per-op provider attribution, graph partitions, transfer events and `NPU_FULL`/`GPU_FULL`/`CPU_FULL`/`HYBRID`/`FALLBACK`/`UNKNOWN` states; missing attribution stays `UNKNOWN`. Core ML traces cannot prove internal ANE-vs-GPU placement, which is stated explicitly.
+- **Confidence-aware tuning**: 14 workload dimensions, repeated trials with warmup, bootstrap 95% median CI and explicit minimum improvement margin; cache keys invalidate when hardware, driver/firmware, runtime versions, batch/sequence/dtype/quantization/concurrency or power state change.
+- **Fast CPU LLM runtime**: paged KV cache, prefix caching, continuous batching, chunked prefill, streaming/cancellation, repeat-penalty sampling, F32/Q8/Q4 block-64 weights, ARMv8.2 SDOT kernels (bias-corrected 4-row Q4 decode), fused QKV/gate-up projections, cached RoPE tables, vectorized SiLU/softmax and a persistent worker pool.
+- **Measured honesty**: on Apple M1 CPU-only, AnyNPU Q4 block-64 measured **393.2 tok/s median** (best 475.2) vs basic Ollama `smollm:135m` Q4_0 **350.4 tok/s median** (best 426.6) in the final alternating benchmark (+10–12%), up from 6.57 tok/s for the previous scalar engine. Under heavy background load the order can reverse (~-10%); Q4 is lossy and requires `--repeat-penalty 1.1` for coherent SmolLM-135M greedy output; Q8 is the quality-preserving reduced-memory mode. No GPU/NPU LLM speedup is claimed.
+
+Full details and caveats: [docs/NATIVE_RUST_LLM.md](docs/NATIVE_RUST_LLM.md).
+
 ---
 
 ## End-to-end request flow
@@ -249,9 +277,17 @@ For low-memory plans, the same flow runs once per stage: `LowRAMSession` calls `
 ```bash
 # Diagnostics and inference
 anynpu doctor
+anynpu capabilities --json
+anynpu profile model.onnx --provider cpu
 anynpu run model.onnx --provider cpu --input x=@input.npy --output result.npz
 anynpu bench model.onnx
 anynpu tune model.onnx --cache
+
+# Fast CPU LLM runtime (native Rust engine)
+cd rust && cargo build --release --workspace && cd ..
+python -m anynpu llm info
+python -m anynpu llm bench MODEL_DIR --prompt "Hello" --max-tokens 32 --runs 3 --quantize-q4 --repeat-penalty 1.1 --json
+python -m anynpu llm generate MODEL_DIR --prompt "Hello" --max-tokens 32 --quantize-q8 --repeat-penalty 1.1
 
 # Universal models and bundles
 anynpu import model.onnx -o model.anynpu
@@ -284,9 +320,10 @@ anynpu infer big.onnx --low-memory --provider cpu
 
 ## Verification and limits (summary)
 
-- **Real end-to-end on Apple Silicon macOS:** ONNX Runtime CPU + Core ML, PyTorch CPU training, TorchScript, scikit-learn, local Hugging Face pipeline, server HTTP/NPZ/auth, QDQ preparation with `onnx`, Adaptive Training Engine 100-trial search, and low-RAM staged execution with real ONNX + ONNX Runtime.
+- **Real end-to-end on Apple Silicon macOS:** ONNX Runtime CPU + Core ML, Core ML EP execution trace, PyTorch CPU training, TorchScript, scikit-learn, local Hugging Face pipeline, server HTTP/NPZ/auth, QDQ preparation with `onnx`, Adaptive Training Engine 100-trial search, low-RAM staged execution with real ONNX + ONNX Runtime, Rust workspace tests and SmolLM-135M F32/Q8/Q4 generation on CPU.
 - **Simulated/unit-tested vendor paths:** QNN, OpenVINO plugin and legacy, Vitis AI, Android NNAPI, CUDA, ROCm, DirectML and vendor PyTorch training plugins (`torch_npu`, `torch_mlu`, Habana) follow official contracts and are covered by unit tests with simulated runtimes or synthetic device profiles; they were not physically tested on vendor hardware for this release.
-- **Test counts at 0.5.0:** 342 tests pass with optional extras (`onnx`, PyTorch, Transformers, scikit-learn); 318 pass and 24 optional tests skip without `onnx`. Smoke test: 25 passed with extras, 20 passed and 1 skipped in the base environment.
+- **Test counts:** 359 Python tests pass and 24 optional tests skip in the base environment; 383 pass with optional extras (`onnx`, PyTorch, Transformers, scikit-learn); Rust workspace 81 passed; smoke test 20 passed, 0 failed, 1 skipped without `onnx`. Ruff clean.
+- **LLM scope:** the Rust CPU engine is optimized for aarch64 SDOT (portable scalar fallback elsewhere) and has no FlashAttention, GPU/NPU offload, device-resident weights, tiled prefill GEMM or Rust-native BPE tokenizer; GPT-2 is detected but not executed. Q4 quality is lossy (greedy SmolLM output needs repeat penalty 1.1), Q8/F32 are accuracy references, and CPU throughput varies with shared-machine load.
 - **Low-RAM scope:** ONNX models/bundles only; preparation transiently loads the whole model and writes a second copy of weights as stage files. Peak loaded bytes account for stage file sizes, not OS RSS.
 - **Training scope:** accuracy changes from bf16/fp16/TF32 are not automatically validated; check loss curves. The demo search optimizes a tiny MLP; use `autotune_training` with your own `TrainingTask` for real workloads.
 
@@ -308,13 +345,14 @@ AnyNPU-info/
     INFERENCE.md                    detection, tuning, universal AutoModel, bundles, server, quantization
     TRAINING.md                     Adaptive Training Engine deep dive, math, artifacts, limits
     LOWRAM.md                       staged execution deep dive, plan format, cache policy, stats, limits
+    NATIVE_RUST_LLM.md              Rust core, profiling, memory, capabilities and fast CPU LLM benchmark
     ADVANCED-FEATURES.md            engineering comparison and design rationale
     FAQ.md                          scope, hardware coverage, verification and limitations
     DIAGRAMS.md                     diagram index and how each diagram maps to code
   LICENSE                           MIT
 ```
 
-Main code repository layout (for reference): `detect.py`, `providers.py`, `runtime.py`, `driver.py`, `feeds.py`, `tuning.py`, `training.py`, `training_engine.py`, `lowram.py`, `head_training.py`, `prepare.py`, `server.py`, `bundle.py`, `universal.py`, `importer.py`, `doctor.py`, `cli.py`.
+Main code repository layout (for reference): Python orchestration in `src/anynpu/` (`detect.py`, `providers.py`, `runtime.py`, `driver.py`, `tuning.py`, `capabilities.py`, `profiling.py`, `memory.py`, `llm.py`, `lora.py`, `training_engine.py`, etc.) and the std-only Rust workspace in `rust/crates/` (12 crates).
 
 ---
 

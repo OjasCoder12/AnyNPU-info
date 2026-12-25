@@ -19,6 +19,7 @@ All diagrams are provided as static SVG images in `diagrams/` and as editable Me
 | [README.md](../README.md) | Training Engine flowchart | Five-stage optimisation loop |
 | [README.md](../README.md) | Low-RAM sequence diagram | Stage-by-stage run with cache load/evict and activation release |
 | [README.md](../README.md) | Universal runtime flowchart | Import, bundles, AutoModel, server, prepare, train-head |
+| [README.md](../README.md) | Native Rust core and LLM flowchart | CLI/Python → ORT / ctypes C ABI → crates (contracts, memory, bench, LLM, KV, Q4/Q8, scheduler) and ORT profiler |
 | [README.md](../README.md) | End-to-end request sequence | Full request path from CLI/Python/HTTP to provider output |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Layer flowchart | Module dependencies between interfaces, orchestration, adapters and platform |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Session state diagram | Provider attempt, failure recording, fallback and success |

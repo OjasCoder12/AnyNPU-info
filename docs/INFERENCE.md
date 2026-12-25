@@ -87,7 +87,8 @@ flowchart TB
 ```
 
 - Parity uses `--atol` and `--rtol` (default `0.01`); max absolute/relative differences are reported.
-- Tuning cache key: `model SHA-256 + platform slug + mode + ONNX Runtime version`. Entries store every provider's latency, parity and errors.
+- Tuning cache key: workload-aware — model SHA-256 plus architecture, backend, hardware, driver/firmware, runtime versions, mode, batch size, input/output sequence lengths, dtype, quantization, concurrency and power state; entries store system fingerprint, measured workload, every provider's repeated-trial statistics (bootstrap CI, cold start, peak memory/CPU) and errors. Selection requires a significant confidence interval improvement over CPU unless an explicit provider is requested.
+- `anynpu profile MODEL` parses a real ONNX Runtime trace into per-op provider attribution and execution state (`NPU_FULL`, `GPU_FULL`, `CPU_FULL`, `HYBRID`, `FALLBACK`, `UNKNOWN`); missing attribution reports `UNKNOWN`. `anynpu capabilities` declares conservative per-backend capabilities and validation evidence.
 - `anynpu run` consults the cache and prefers the cached winner only if that provider is currently available.
 - Tiny models often lose to CPU after session/copy overhead; tuning exists so the result is measured rather than assumed.
 
