@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" role="img" aria-label="Adaptive Training Engine pipeline">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6d28d9"/>
+    </marker>
+    <marker id="arrowGrey" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .title { font: 700 28px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 14px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #475569; }
+      .card-title { font: 700 14px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #4c1d95; }
+      .card-title-dark { font: 700 14px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .body { font: 400 11px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #334155; }
+      .small { font: 400 11px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #64748b; }
+      .panel-title { font: 700 13px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .chip { font: 600 11px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #4c1d95; }
+      .arrow-label { font: 600 11px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #4c1d95; }
+    </style>
+  </defs>
+  <rect width="1200" height="820" fill="#ffffff"/>
+  <text x="40" y="46" class="title">Adaptive Training Engine</text>
+  <text x="40" y="72" class="subtitle">Profile → Generate policies → Screen &amp; re-measure → Diagnose → Execute. Every choice is backed by measured optimizer-step time.</text>
+
+  <!-- Row 1 -->
+  <rect x="40" y="100" width="340" height="142" rx="14" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.8"/>
+  <text x="58" y="126" class="card-title">1 · PROFILE DEVICE</text>
+  <text x="58" y="148" class="body">• supported precisions: fp32 / bf16 / fp16</text>
+  <text x="58" y="166" class="body">• CUDA TF32, GradScaler, pinned memory</text>
+  <text x="58" y="184" class="body">• probe fused / foreach AdamW support</text>
+  <text x="58" y="202" class="body">• CPU threads, logical / physical cores</text>
+  <text x="58" y="220" class="body">• oneDNN toggle, channels_last, compile</text>
+
+  <line x1="380" y1="171" x2="412" y2="171" stroke="#6d28d9" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <rect x="420" y="100" width="340" height="142" rx="14" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.8"/>
+  <text x="438" y="126" class="card-title">2 · GENERATE POLICIES</text>
+  <text x="438" y="148" class="body">• fixed effective batch B = b × k</text>
+  <text x="438" y="166" class="body">• up to 5 divisor splits (64×1 … 4×16)</text>
+  <text x="438" y="184" class="body">• optimizer · threads · oneDNN/TF32</text>
+  <text x="438" y="202" class="body">• channels_last · optional compile</text>
+  <text x="438" y="220" class="body">• distinct sample up to N trials · heuristic first</text>
+
+  <line x1="760" y1="171" x2="792" y2="171" stroke="#6d28d9" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <rect x="800" y="100" width="340" height="142" rx="14" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/>
+  <text x="818" y="126" class="card-title">3 · SEARCH (SUCCESSIVE HALVING)</text>
+  <text x="818" y="148" class="body">1. measure baseline: fp32, full batch, plain AdamW</text>
+  <text x="818" y="166" class="body">2. short screen: warmup + trial_steps per candidate</text>
+  <text x="818" y="184" class="body">3. re-measure top K finalists with more steps</text>
+  <text x="818" y="202" class="body">4. rank by median ms / optimizer step</text>
+  <text x="818" y="220" class="body">5. replace baseline only if &gt; 0.5% faster</text>
+
+  <!-- Row 2: flow down from search to diagnose -->
+  <line x1="970" y1="242" x2="970" y2="292" stroke="#6d28d9" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <rect x="800" y="300" width="340" height="150" rx="14" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.8"/>
+  <text x="818" y="326" class="card-title" style="fill:#0f172a">4 · DIAGNOSE BOTTLENECK</text>
+  <text x="818" y="348" class="body">Measured evidence → bottleneck class:</text>
+  <text x="818" y="366" class="body">compute-precision · optimizer-overhead</text>
+  <text x="818" y="384" class="body">cpu-thread-scaling · step-granularity</text>
+  <text x="818" y="402" class="body">cpu-kernel-library · matmul-tf32</text>
+  <text x="818" y="420" class="body">fp16-reduction · memory-layout · kernel-fusion</text>
+  <text x="818" y="438" class="body">multi-factor · baseline-optimal · other</text>
+
+  <line x1="800" y1="375" x2="768" y2="375" stroke="#6d28d9" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <rect x="420" y="300" width="340" height="150" rx="14" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.8"/>
+  <text x="438" y="326" class="card-title" style="fill:#0f172a">5 · EXECUTE &amp; CHECKPOINT</text>
+  <text x="438" y="348" class="body">• autocast bf16/fp16 + GradScaler (CUDA fp16)</text>
+  <text x="438" y="366" class="body">• gradient accumulation: loss ÷ k per micro-batch</text>
+  <text x="438" y="384" class="body">• optional gradient clipping + scheduler</text>
+  <text x="438" y="402" class="body">• non-finite loss detection</text>
+  <text x="438" y="420" class="body">• checkpoint: model, optimizer, scaler, scheduler</text>
+  <text x="438" y="438" class="body">• resume restores deterministic batch-stream position</text>
+
+  <line x1="420" y1="375" x2="388" y2="375" stroke="#6d28d9" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="300" width="340" height="150" rx="14" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.8"/>
+  <text x="58" y="326" class="card-title" style="fill:#0f172a">ARTIFACTS &amp; REUSE</text>
+  <text x="58" y="348" class="body">• policy.json (anynpu-training-policy-v1)</text>
+  <text x="58" y="366" class="body">• search-report.json: every trial, timing, error</text>
+  <text x="58" y="384" class="body">• diagnosis evidence + recommendations</text>
+  <text x="58" y="402" class="body">• checkpoint.pt for exact resume</text>
+  <text x="58" y="420" class="body">• --policy FILE reuses winner with zero search</text>
+  <text x="58" y="438" class="body">• run knobs restored after failed/partial search</text>
+
+  <!-- Decision rule callout -->
+  <rect x="40" y="482" width="1100" height="64" rx="12" fill="#faf5ff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <text x="60" y="508" class="panel-title">Selection rule &amp; safety</text>
+  <text x="60" y="528" class="body">A searched policy wins only when its final median step time beats the baseline by more than 0.5% (noise guard). Failed candidates are recorded, skipped and reported; time_budget_s can stop search early. Runtime globals (threads, oneDNN, TF32) are snapshotted and always restored in a finally block.</text>
+
+  <!-- Bottom panels -->
+  <rect x="40" y="566" width="550" height="224" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="58" y="592" class="panel-title">Search space (fixed effective batch)</text>
+  <g>
+    <rect x="58" y="606" width="500" height="30" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="70" y="626" class="chip">precision</text>
+    <text x="150" y="626" class="body">fp32 · bf16 · fp16 (supported only)</text>
+
+    <rect x="58" y="642" width="500" height="30" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="70" y="662" class="chip">batch shape</text>
+    <text x="150" y="662" class="body">micro-batch × grad-accum = effective batch</text>
+
+    <rect x="58" y="678" width="500" height="30" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="70" y="698" class="chip">optimizer</text>
+    <text x="150" y="698" class="body">default · fused · foreach · legacy (probed)</text>
+
+    <rect x="58" y="714" width="500" height="30" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="70" y="734" class="chip">CPU / GPU</text>
+    <text x="150" y="734" class="body">threads · oneDNN · TF32 · fp16 reduction · channels_last</text>
+
+    <rect x="58" y="750" width="500" height="30" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="70" y="770" class="chip">extra</text>
+    <text x="150" y="770" class="body">torch.compile (opt-in via allow_compile=True)</text>
+  </g>
+
+  <rect x="620" y="566" width="520" height="224" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="638" y="592" class="panel-title">Why gradient accumulation is equivalent</text>
+  <text x="638" y="616" class="body">Effective batch B = b × k. For a sample-mean loss L:</text>
+  <rect x="638" y="628" width="484" height="38" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="880" y="653" text-anchor="middle" class="card-title" style="font-size:13px">∇L_full = (1/k) Σᵢ ∇L_micro,i  (i = 1 … k)</text>
+  <text x="638" y="690" class="body">Each micro-batch scales its loss by 1/k before backward; the optimizer</text>
+  <text x="638" y="708" class="body">steps once per effective batch. With B = 8: 8×1 and 4×2 settings</text>
+  <text x="638" y="726" class="body">reach the same weights — verified numerically in the test suite.</text>
+  <text x="638" y="754" class="body" style="font-weight:600;fill:#4c1d95">CPU example on dev machine: 100 / 100 trials, 0.533 → 0.199 ms/step</text>
+  <text x="638" y="772" class="body">(2.68×, fused AdamW + threads=1). Timings vary by machine and model.</text>
+</svg>

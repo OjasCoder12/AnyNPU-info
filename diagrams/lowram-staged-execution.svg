@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" role="img" aria-label="Low-RAM staged ONNX execution">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b45309"/>
+    </marker>
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .title { font: 700 28px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 14px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #475569; }
+      .panel-title { font: 700 13px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #78350f; }
+      .panel-title-dark { font: 700 13px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .box-title { font: 700 13px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .body { font: 400 11px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #334155; }
+      .small { font: 400 11px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #64748b; }
+      .stage { font: 600 12px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #78350f; }
+      .step { font: 600 10.5px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .arrow-label { font: 600 11px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #92400e; }
+    </style>
+  </defs>
+  <rect width="1200" height="820" fill="#ffffff"/>
+  <text x="40" y="46" class="title">Low-RAM Staged ONNX Execution</text>
+  <text x="40" y="72" class="subtitle">Weights live in disk-backed stages; only the stage currently executing is loaded into RAM. Each stage is a normal ONNX model.</text>
+
+  <!-- Disk panel -->
+  <rect x="40" y="100" width="470" height="360" rx="14" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8"/>
+  <text x="58" y="126" class="panel-title">DISK · plan directory</text>
+  <text x="58" y="145" class="small">lowram.json (anynpu-lowram-plan-v1) + stages/</text>
+
+  <rect x="60" y="160" width="430" height="42" rx="9" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5"/>
+  <text x="78" y="179" class="box-title">lowram.json</text>
+  <text x="78" y="194" class="small">inputs · outputs · stage list · sizes · source hash · notes</text>
+
+  <g>
+    <rect x="60" y="214" width="430" height="46" rx="9" fill="#ffffff" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="78" y="234" class="stage">stage_000.onnx</text>
+    <text x="78" y="250" class="small">own nodes + only the initializers they need</text>
+
+    <rect x="60" y="268" width="430" height="46" rx="9" fill="#ffffff" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="78" y="288" class="stage">stage_001.onnx</text>
+    <text x="78" y="304" class="small">own nodes + only the initializers they need</text>
+
+    <rect x="60" y="322" width="430" height="46" rx="9" fill="#ffffff" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="78" y="342" class="stage">stage_002.onnx</text>
+    <text x="78" y="358" class="small">own nodes + only the initializers they need</text>
+
+    <rect x="60" y="376" width="430" height="46" rx="9" fill="#ffffff" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="78" y="396" class="stage">stage_NNN.onnx</text>
+    <text x="78" y="412" class="small">safe typed cut boundaries · skip tensors stay live only as needed</text>
+  </g>
+
+  <!-- load arrow -->
+  <line x1="510" y1="240" x2="686" y2="240" stroke="#b45309" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="598" y="226" text-anchor="middle" class="arrow-label">load on demand</text>
+  <text x="598" y="260" text-anchor="middle" class="small">through NPUDriver</text>
+
+  <!-- evict arrow -->
+  <line x1="686" y1="360" x2="510" y2="360" stroke="#b45309" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="598" y="348" text-anchor="middle" class="arrow-label">evict LRU</text>
+  <text x="598" y="380" text-anchor="middle" class="small">free session memory</text>
+
+  <!-- RAM panel -->
+  <rect x="690" y="100" width="470" height="360" rx="14" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.8"/>
+  <text x="708" y="126" class="panel-title" style="fill:#1d4ed8">RAM · bounded by cache policy</text>
+  <text x="708" y="145" class="small">default: one loaded stage session at a time</text>
+
+  <rect x="710" y="160" width="430" height="86" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="1.8"/>
+  <text x="728" y="184" class="box-title">Loaded stage session (e.g. stage_001)</text>
+  <text x="728" y="203" class="body">weights &lt;= stage size · provided by ONNX Runtime</text>
+  <text x="728" y="220" class="body">provider ranking, fallback and caches apply per stage</text>
+  <text x="728" y="237" class="body">only tensors this stage declares are passed in</text>
+
+  <rect x="710" y="258" width="430" height="62" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="728" y="281" class="box-title">Live boundary / intermediate tensors</text>
+  <text x="728" y="300" class="body">released after their last consumer stage (activations_released)</text>
+  <text x="728" y="314" class="body">graph outputs are collected and kept for the caller</text>
+
+  <rect x="710" y="332" width="430" height="62" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="728" y="355" class="box-title">Cache controls</text>
+  <text x="728" y="374" class="body">default max_loaded_stages=1 · --memory-budget-mb N</text>
+  <text x="728" y="388" class="body">--max-loaded-stages N · LRU eviction keeps RAM bounded</text>
+
+  <rect x="710" y="404" width="430" height="42" rx="9" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="728" y="423" class="box-title" style="fill:#1e40af">Auto plan cache</text>
+  <text x="728" y="438" class="small">~/.anynpu/lowram/&lt;model&gt;-&lt;sha256[:16]&gt;/ when using --low-memory</text>
+
+  <!-- Timeline panel -->
+  <rect x="40" y="490" width="1120" height="290" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="58" y="516" class="panel-title-dark">Execution timeline · default cache = one stage</text>
+  <text x="58" y="535" class="small">Each block is a stage session created through NPUDriver, executed once, then evicted before the next stage loads.</text>
+
+  <g>
+    <rect x="60" y="556" width="170" height="48" rx="8" fill="#dbeafe" stroke="#60a5fa"/>
+    <text x="145" y="578" text-anchor="middle" class="step">load stage_000</text>
+    <text x="145" y="594" text-anchor="middle" class="small">preload at session</text>
+    <line x1="230" y1="580" x2="252" y2="580" stroke="#475569" stroke-width="1.8" marker-end="url(#arrowSlate)"/>
+
+    <rect x="256" y="556" width="150" height="48" rx="8" fill="#dcfce7" stroke="#4ade80"/>
+    <text x="331" y="578" text-anchor="middle" class="step">execute stage_000</text>
+    <text x="331" y="594" text-anchor="middle" class="small">pass inputs → outputs</text>
+    <line x1="406" y1="580" x2="428" y2="580" stroke="#475569" stroke-width="1.8" marker-end="url(#arrowSlate)"/>
+
+    <rect x="432" y="556" width="170" height="48" rx="8" fill="#fee2e2" stroke="#f87171"/>
+    <text x="517" y="578" text-anchor="middle" class="step">evict 000 · load 001</text>
+    <text x="517" y="594" text-anchor="middle" class="small">release dead tensors</text>
+    <line x1="602" y1="580" x2="624" y2="580" stroke="#475569" stroke-width="1.8" marker-end="url(#arrowSlate)"/>
+
+    <rect x="628" y="556" width="150" height="48" rx="8" fill="#dcfce7" stroke="#4ade80"/>
+    <text x="703" y="578" text-anchor="middle" class="step">execute stage_001</text>
+    <text x="703" y="594" text-anchor="middle" class="small">outputs → runner</text>
+    <line x1="778" y1="580" x2="800" y2="580" stroke="#475569" stroke-width="1.8" marker-end="url(#arrowSlate)"/>
+
+    <rect x="804" y="556" width="170" height="48" rx="8" fill="#fee2e2" stroke="#f87171"/>
+    <text x="889" y="578" text-anchor="middle" class="step">evict 001 · load 002</text>
+    <text x="889" y="594" text-anchor="middle" class="small">bounded RAM</text>
+    <line x1="974" y1="580" x2="996" y2="580" stroke="#475569" stroke-width="1.8" marker-end="url(#arrowSlate)"/>
+
+    <rect x="1000" y="556" width="140" height="48" rx="8" fill="#dcfce7" stroke="#4ade80"/>
+    <text x="1070" y="578" text-anchor="middle" class="step">execute …</text>
+    <text x="1070" y="594" text-anchor="middle" class="small">collect outputs</text>
+  </g>
+
+  <!-- memory comparison -->
+  <text x="60" y="644" class="panel-title-dark" style="font-size:12px">Weight-RAM comparison (conceptual)</text>
+  <text x="60" y="668" class="body">Normal session</text>
+  <rect x="200" y="652" width="820" height="22" rx="6" fill="#fee2e2" stroke="#f87171"/>
+  <text x="610" y="668" text-anchor="middle" class="step">all stages loaded together (≈ whole model)</text>
+
+  <text x="60" y="706" class="body">Low-RAM staged</text>
+  <rect x="200" y="690" width="820" height="22" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <rect x="200" y="690" width="180" height="22" rx="6" fill="#fde68a" stroke="#f59e0b"/>
+  <text x="610" y="706" text-anchor="middle" class="step">peak loaded = largest single stage (+ activation tensors)</text>
+
+  <text x="60" y="740" class="small">Reported stats: stage_count · stage_bytes_budget · total_size_bytes · loaded_stage_indices · peak_loaded_bytes · stage_loads · stage_unloads · cache_hits</text>
+  <text x="60" y="760" class="small">peak_loaded_bytes is stage-file byte accounting (weight RAM proxy), not OS RSS or ORT allocator overhead.</text>
+  <text x="40" y="804" class="small">Commands: anynpu lowram prepare MODEL -o PLAN --stage-mb 64 · anynpu lowram info PLAN · anynpu run PLAN · anynpu run MODEL --low-memory · anynpu infer MODEL --low-memory</text>
+</svg>

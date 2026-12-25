@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-label="AnyNPU architecture overview">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .title { font: 700 28px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 14px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #475569; }
+      .band-label { font: 700 12px 'Segoe UI', Helvetica, Arial, sans-serif; letter-spacing: 1.6px; fill: #475569; }
+      .box-title { font: 700 14px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .box-sub { font: 400 11px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #475569; }
+      .small { font: 400 11px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #64748b; }
+      .arrow-label { font: 600 11px 'Segoe UI', Helvetica, Arial, sans-serif; fill: #334155; }
+    </style>
+  </defs>
+  <rect width="1200" height="800" fill="#ffffff"/>
+  <text x="40" y="46" class="title">AnyNPU Architecture</text>
+  <text x="40" y="72" class="subtitle">One runtime layer between models and every NPU / GPU / CPU stack: measure, choose, execute, explain.</text>
+
+  <!-- Models layer -->
+  <rect x="40" y="100" width="1120" height="112" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="58" y="126" class="band-label">MODELS &amp; INTERFACES</text>
+  <g>
+    <rect x="60" y="140" width="200" height="54" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="160" y="163" text-anchor="middle" class="box-title">ONNX &amp; Bundles</text>
+    <text x="160" y="181" text-anchor="middle" class="box-sub">NPU execution path</text>
+
+    <rect x="281" y="140" width="200" height="54" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="381" y="163" text-anchor="middle" class="box-title">Hugging Face</text>
+    <text x="381" y="181" text-anchor="middle" class="box-sub">native pipeline</text>
+
+    <rect x="502" y="140" width="200" height="54" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="602" y="163" text-anchor="middle" class="box-title">TorchScript</text>
+    <text x="602" y="181" text-anchor="middle" class="box-sub">native runtime</text>
+
+    <rect x="723" y="140" width="200" height="54" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="823" y="163" text-anchor="middle" class="box-title">scikit-learn</text>
+    <text x="823" y="181" text-anchor="middle" class="box-sub">CPU / joblib</text>
+
+    <rect x="944" y="140" width="200" height="54" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="1044" y="163" text-anchor="middle" class="box-title">CLI &amp; Server API</text>
+    <text x="1044" y="181" text-anchor="middle" class="box-sub">run · serve · infer · train</text>
+  </g>
+
+  <line x1="600" y1="212" x2="600" y2="236" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Runtime layer -->
+  <rect x="40" y="238" width="1120" height="244" rx="14" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.8"/>
+  <text x="58" y="264" class="band-label" style="fill:#1d4ed8">ANYNPU RUNTIME LAYER</text>
+  <text x="1142" y="264" text-anchor="end" class="small">every decision backed by measured evidence</text>
+  <g>
+    <rect x="60" y="282" width="336" height="84" rx="12" fill="#ffffff" stroke="#60a5fa" stroke-width="1.6"/>
+    <text x="78" y="306" class="box-title">Universal AutoModel &amp; Bundles</text>
+    <text x="78" y="325" class="box-sub">ONE interface for ONNX, Hugging Face, TorchScript,</text>
+    <text x="78" y="341" class="box-sub">scikit-learn · portable bundles · import / export</text>
+
+    <rect x="416" y="282" width="336" height="84" rx="12" fill="#ffffff" stroke="#60a5fa" stroke-width="1.6"/>
+    <text x="434" y="306" class="box-title">NPU Driver</text>
+    <text x="434" y="325" class="box-sub">OS hardware detection → provider ranking</text>
+    <text x="434" y="341" class="box-sub">session options + safe fallback chain</text>
+
+    <rect x="772" y="282" width="348" height="84" rx="12" fill="#ffffff" stroke="#34d399" stroke-width="1.6"/>
+    <text x="790" y="306" class="box-title">Tuning &amp; Parity</text>
+    <text x="790" y="325" class="box-sub">benchmark every usable provider vs CPU</text>
+    <text x="790" y="341" class="box-sub">verify outputs · cache fastest correct winner</text>
+
+    <rect x="60" y="382" width="336" height="84" rx="12" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.8"/>
+    <text x="78" y="406" class="box-title">Adaptive Training Engine</text>
+    <text x="78" y="425" class="box-sub">profile device → search policies → diagnose</text>
+    <text x="78" y="441" class="box-sub">AMP · gradient accumulation · checkpoint resume</text>
+
+    <rect x="416" y="382" width="336" height="84" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="434" y="406" class="box-title">Low-RAM Staged Execution</text>
+    <text x="434" y="425" class="box-sub">disk-backed ONNX stages · load on demand</text>
+    <text x="434" y="441" class="box-sub">one stage in RAM by default · bounded LRU cache</text>
+
+    <rect x="772" y="382" width="348" height="84" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+    <text x="790" y="406" class="box-title">Serve · Prepare · Probe</text>
+    <text x="790" y="425" class="box-sub">warm HTTP sessions · QDQ / dynamic quantization</text>
+    <text x="790" y="441" class="box-sub">frozen-backbone linear probing (train-head)</text>
+  </g>
+
+  <line x1="600" y1="482" x2="600" y2="512" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="612" y="501" class="arrow-label">normalized session + provider path</text>
+
+  <!-- Adapters layer -->
+  <rect x="40" y="514" width="1120" height="132" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="58" y="540" class="band-label">RUNTIME ADAPTERS</text>
+  <g>
+    <rect x="60" y="556" width="336" height="72" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="78" y="579" class="box-title">ONNX Runtime Providers</text>
+    <text x="78" y="597" class="box-sub">QNN · OpenVINO plugin/legacy · Vitis AI</text>
+    <text x="78" y="613" class="box-sub">Core ML · NNAPI · CUDA/ROCm/DirectML · CPU</text>
+
+    <rect x="416" y="556" width="336" height="72" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="434" y="579" class="box-title">PyTorch Training Devices</text>
+    <text x="434" y="597" class="box-sub">torch_npu · torch_mlu · Habana HPU</text>
+    <text x="434" y="613" class="box-sub">CUDA / ROCm · XPU · MPS · DirectML · CPU</text>
+
+    <rect x="772" y="556" width="348" height="72" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="790" y="579" class="box-title">Local Storage &amp; Caches</text>
+    <text x="790" y="597" class="box-sub">ONNX stage plan files · bundles (anynpu.json)</text>
+    <text x="790" y="613" class="box-sub">tuning cache · provider compilation caches</text>
+  </g>
+
+  <line x1="600" y1="646" x2="600" y2="676" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Hardware layer -->
+  <rect x="40" y="678" width="1120" height="98" rx="14" fill="#f0fdf4" stroke="#86efac" stroke-width="1.8"/>
+  <text x="58" y="702" class="band-label" style="fill:#166534">HARDWARE</text>
+  <g>
+    <rect x="60" y="712" width="336" height="48" rx="9" fill="#ffffff" stroke="#4ade80" stroke-width="1.5"/>
+    <text x="78" y="732" class="box-title">NPUs</text>
+    <text x="78" y="748" class="box-sub">Hexagon · AI Boost · Ryzen AI · ANE · Ascend · NNAPI</text>
+
+    <rect x="416" y="712" width="336" height="48" rx="9" fill="#ffffff" stroke="#4ade80" stroke-width="1.5"/>
+    <text x="434" y="732" class="box-title">GPUs</text>
+    <text x="434" y="748" class="box-sub">CUDA · ROCm · XPU · Apple MPS · DirectML</text>
+
+    <rect x="772" y="712" width="348" height="48" rx="9" fill="#ffffff" stroke="#4ade80" stroke-width="1.5"/>
+    <text x="790" y="732" class="box-title">CPU</text>
+    <text x="790" y="748" class="box-sub">reference + last-resort fallback · multi-threaded</text>
+  </g>
+  <text x="40" y="792" class="small">AnyNPU is a user-mode runtime driver layer: vendor OS drivers and runtimes are still required; path selection is measured, not assumed.</text>
+</svg>
