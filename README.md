@@ -17,7 +17,7 @@ This repository is the documentation companion to the main AnyNPU code repositor
 | [Adaptive Training Engine](docs/TRAINING.md) | Profile → search → diagnose → execute/checkpoint, search space, gradient-accumulation equivalence, saved policies and reports |
 | [Low-RAM staged execution](docs/LOWRAM.md) | Disk-backed ONNX stages, safe graph cuts, bounded LRU cache, activation release, plan format and memory accounting |
 | [Advanced features](docs/ADVANCED-FEATURES.md) | Why the architecture is different from a thin provider wrapper or a plain session loader |
-| [Native Rust core and fast CPU LLM runtime](docs/NATIVE_RUST_LLM.md) | Versioned capability contracts, real ORT profiling, memory manager, confidence tuning, Rust crate workspace, Q4/Q8 SDOT kernels, public SmolLM-135M benchmark vs basic Ollama ([result](docs/BENCHMARK_RESULT.md)) and honest caveats |
+| [Native Rust core and fast CPU LLM runtime](docs/NATIVE_RUST_LLM.md) | Versioned capability contracts, real ORT profiling, memory manager, confidence tuning, Rust crate workspace, Q4/Q8 SDOT kernels, public SmolLM-135M benchmark vs Ollama ([result](docs/BENCHMARK_RESULT.md)) and honest caveats |
 | [FAQ and verification](docs/FAQ.md) | Honest answers about scope, hardware coverage, measured results and limitations |
 | [Diagram index](docs/DIAGRAMS.md) | All diagrams in this repository with their sources |
 
@@ -229,19 +229,19 @@ flowchart LR
 - **Execution proof**: `anynpu profile` parses real ONNX Runtime traces into per-op provider attribution, graph partitions, transfer events and `NPU_FULL`/`GPU_FULL`/`CPU_FULL`/`HYBRID`/`FALLBACK`/`UNKNOWN` states; missing attribution stays `UNKNOWN`. Core ML traces cannot prove internal ANE-vs-GPU placement, which is stated explicitly.
 - **Confidence-aware tuning**: 14 workload dimensions, repeated trials with warmup, bootstrap 95% median CI and explicit minimum improvement margin; cache keys invalidate when hardware, driver/firmware, runtime versions, batch/sequence/dtype/quantization/concurrency or power state change.
 - **Fast CPU LLM runtime**: paged KV cache, prefix caching, continuous batching, chunked prefill, streaming/cancellation, repeat-penalty sampling, F32/Q8/Q4 block-64 weights, ARMv8.2 SDOT kernels (bias-corrected 4-row Q4 decode), NEON activation quantization/RMSNorm, group-3 fused attention, fused QKV/gate-up projections, cached RoPE tables, vectorized SiLU/softmax and a persistent worker pool. A separate PyTorch accelerator backend (`anynpu.torch_llm`) adds CUDA/MPS/CPU batched decode; verified on a Tesla T4 at 20,239 tok/s aggregate (batch 1024, 97–100% GPU utilization).
-- **Measured honesty**: on Apple M1 CPU-only, the public 30-cycle counterbalanced benchmark measured AnyNPU Q4 block-64 at **441.5 tok/s aggregate mean** vs basic Ollama `smollm:135m` Q4_0 **396.2 tok/s** (**+11.5% aggregate, +12.3% paired median speedup**, 22/30 paired cycles won; best 551.3 vs 490.6 tok/s), up from 6.57 tok/s for the previous scalar engine. Shared-machine load varies results (smaller or heavy-load runs ranged from +3.5% to about −10%); Q4 is lossy and requires `--repeat-penalty 1.1` for coherent SmolLM-135M greedy output; Q8 is the quality-preserving reduced-memory mode. On a **Colab Tesla T4**, AnyNPU's new PyTorch accelerator backend (`anynpu.torch_llm`, `anynpu llm bench --backend torch`) measured **20,238.96 tok/s median aggregate** at batch 1024 and 32 generated tokens (best 20,526.27; 97.0% avg / 100% max GPU utilization; repeated runs 20.0k–22.4k), vs **521.51 tok/s median single-stream** for basic Ollama on the same T4 (38.8× aggregate; single-stream AnyNPU 33.32 tok/s vs Ollama 521.51, so the 20k result is batched aggregate, not single-user latency). No NPU LLM speedup is claimed.
+- **Measured honesty**: on Apple M1 CPU-only, the public 30-cycle counterbalanced benchmark measured AnyNPU Q4 block-64 at **441.5 tok/s aggregate mean** vs Ollama `smollm:135m` Q4_0 **396.2 tok/s** (**+11.5% aggregate, +12.3% paired median speedup**, 22/30 paired cycles won; best 551.3 vs 490.6 tok/s), up from 6.57 tok/s for the previous scalar engine. Shared-machine load varies results (smaller or heavy-load runs ranged from +3.5% to about −10%); Q4 is lossy and requires `--repeat-penalty 1.1` for coherent SmolLM-135M greedy output; Q8 is the quality-preserving reduced-memory mode. On a **Colab Tesla T4**, AnyNPU's new PyTorch accelerator backend (`anynpu.torch_llm`, `anynpu llm bench --backend torch`) measured **20,238.96 tok/s median aggregate** at batch 1024 and 32 generated tokens (best 20,526.27; 97.0% avg / 100% max GPU utilization; repeated runs 20.0k–22.4k), vs **521.51 tok/s median single-stream** for Ollama on the same T4 (38.8× aggregate; single-stream AnyNPU 33.32 tok/s vs Ollama 521.51, so the 20k result is batched aggregate, not single-user latency). No NPU LLM speedup is claimed.
 
 Full details, raw data and caveats: [docs/BENCHMARK_RESULT.md](docs/BENCHMARK_RESULT.md) and [docs/NATIVE_RUST_LLM.md](docs/NATIVE_RUST_LLM.md).
 
-### Colab Tesla T4 benchmark charts: AnyNPU Torch backend vs basic Ollama
+### Colab Tesla T4 benchmark charts: AnyNPU Torch backend vs Ollama
 
 ![Colab T4: AnyNPU Torch batch scaling and GPU utilization](benchmarks/charts/t4_anynpu_scaling.png)
 
 ![Colab T4: aggregate and single-stream comparison](benchmarks/charts/t4_comparison_summary.png)
 
-![Colab T4: Ollama basic 30-cycle throughput](benchmarks/charts/t4_ollama_cycles.png)
+![Colab T4: Ollama 30-cycle throughput](benchmarks/charts/t4_ollama_cycles.png)
 
-### SmolLM-135M CPU benchmark charts vs basic Ollama
+### SmolLM-135M CPU benchmark charts: AnyNPU vs Ollama
 
 ![SmolLM-135M benchmark summary: AnyNPU vs Ollama](benchmarks/charts/summary_comparison.png)
 
