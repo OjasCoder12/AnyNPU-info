@@ -101,8 +101,21 @@ lossy on this tiny model: plain greedy sampling degenerates into repetition;
 `--repeat-penalty 1.1` produces coherent text. Q8 is the quality-preserving
 reduced-memory mode. GPT-2 is detected but not executed; a Rust-native BPE
 tokenizer, FlashAttention, GPU/NPU offload, device-resident weights and tiled
-prefill GEMM are not implemented and are reported as such by `anynpu llm
-info`.
+prefill GEMM are not implemented for the Rust engine and are reported as such
+by `anynpu llm info`.
+
+**Colab Tesla T4 update:** a separate PyTorch accelerator backend
+(`anynpu.torch_llm`, `anynpu llm bench --backend torch`, auto-selected on CUDA)
+now runs Hugging Face causal LMs on CUDA/MPS/CPU. On a Colab Tesla T4 it
+measured **20,238.96 tok/s median aggregate** at batch 1024, 32 tokens, with
+97.0% avg / 100% max GPU utilization (best 20,526.27; repeated runs 20.0k–22.1k),
+vs **521.51 tok/s median single-stream** for basic Ollama `smollm:135m` on the
+same T4 (38.8× aggregate; single-stream AnyNPU Torch 33.32 tok/s vs Ollama
+521.51, so the 20k result is batched aggregate, not single-user latency). The
+Rust engine itself remains CPU-only. Charts and raw data:
+[`benchmarks/README.md`](https://github.com/OjasCoder12/AnyNPU/blob/main/benchmarks/README.md),
+[`benchmarks/smollm-135m-t4-colab.json`](../benchmarks/smollm-135m-t4-colab.json),
+and [`BENCHMARK_RESULT.md`](BENCHMARK_RESULT.md).
 
 Raw data, configuration and reproduction:
 [`benchmarks/smollm-135m-m1-cpu.json`](../benchmarks/smollm-135m-m1-cpu.json),
@@ -128,6 +141,6 @@ PYTHONPATH=src python3 -m anynpu llm generate MODEL_DIR \
   --prompt "Hello" --max-tokens 32 --quantize-q8 --repeat-penalty 1.1
 ```
 
-Test status in the main repository: Rust 81 passed; Python base 359 passed,
-24 skipped; with optional tools 383 passed; smoke 20 passed, 1 skipped; ruff
+Test status in the main repository: Rust 81 passed; Python base 362 passed,
+24 skipped; with optional tools 386 passed; smoke 20 passed, 1 skipped; ruff
 clean. No release/tag was created for this change set.
