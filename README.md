@@ -17,7 +17,7 @@ This repository is the documentation companion to the main AnyNPU code repositor
 | [Adaptive Training Engine](docs/TRAINING.md) | Profile → search → diagnose → execute/checkpoint, search space, gradient-accumulation equivalence, saved policies and reports |
 | [Low-RAM staged execution](docs/LOWRAM.md) | Disk-backed ONNX stages, safe graph cuts, bounded LRU cache, activation release, plan format and memory accounting |
 | [Advanced features](docs/ADVANCED-FEATURES.md) | Why the architecture is different from a thin provider wrapper or a plain session loader |
-| [Native Rust core and fast CPU LLM runtime](docs/NATIVE_RUST_LLM.md) | Versioned capability contracts, real ORT profiling, memory manager, confidence tuning, Rust crate workspace, Q4/Q8 SDOT kernels, SmolLM-135M benchmark vs basic Ollama and honest caveats |
+| [Native Rust core and fast CPU LLM runtime](docs/NATIVE_RUST_LLM.md) | Versioned capability contracts, real ORT profiling, memory manager, confidence tuning, Rust crate workspace, Q4/Q8 SDOT kernels, public SmolLM-135M benchmark vs basic Ollama ([result](docs/BENCHMARK_RESULT.md)) and honest caveats |
 | [FAQ and verification](docs/FAQ.md) | Honest answers about scope, hardware coverage, measured results and limitations |
 | [Diagram index](docs/DIAGRAMS.md) | All diagrams in this repository with their sources |
 
@@ -228,10 +228,10 @@ flowchart LR
 - **Capability contracts and reliability**: versioned `ProviderSpec` (contract version 1, optional minimum ONNX Runtime version), validated plugin loading with isolated failures and diagnostics, conservative capability declarations with explicit verified vs hardware-validation-pending labels, and provider conformance/health checks.
 - **Execution proof**: `anynpu profile` parses real ONNX Runtime traces into per-op provider attribution, graph partitions, transfer events and `NPU_FULL`/`GPU_FULL`/`CPU_FULL`/`HYBRID`/`FALLBACK`/`UNKNOWN` states; missing attribution stays `UNKNOWN`. Core ML traces cannot prove internal ANE-vs-GPU placement, which is stated explicitly.
 - **Confidence-aware tuning**: 14 workload dimensions, repeated trials with warmup, bootstrap 95% median CI and explicit minimum improvement margin; cache keys invalidate when hardware, driver/firmware, runtime versions, batch/sequence/dtype/quantization/concurrency or power state change.
-- **Fast CPU LLM runtime**: paged KV cache, prefix caching, continuous batching, chunked prefill, streaming/cancellation, repeat-penalty sampling, F32/Q8/Q4 block-64 weights, ARMv8.2 SDOT kernels (bias-corrected 4-row Q4 decode), fused QKV/gate-up projections, cached RoPE tables, vectorized SiLU/softmax and a persistent worker pool.
-- **Measured honesty**: on Apple M1 CPU-only, AnyNPU Q4 block-64 measured **393.2 tok/s median** (best 475.2) vs basic Ollama `smollm:135m` Q4_0 **350.4 tok/s median** (best 426.6) in the final alternating benchmark (+10–12%), up from 6.57 tok/s for the previous scalar engine. Under heavy background load the order can reverse (~-10%); Q4 is lossy and requires `--repeat-penalty 1.1` for coherent SmolLM-135M greedy output; Q8 is the quality-preserving reduced-memory mode. No GPU/NPU LLM speedup is claimed.
+- **Fast CPU LLM runtime**: paged KV cache, prefix caching, continuous batching, chunked prefill, streaming/cancellation, repeat-penalty sampling, F32/Q8/Q4 block-64 weights, ARMv8.2 SDOT kernels (bias-corrected 4-row Q4 decode), NEON activation quantization/RMSNorm, group-3 fused attention, fused QKV/gate-up projections, cached RoPE tables, vectorized SiLU/softmax and a persistent worker pool.
+- **Measured honesty**: on Apple M1 CPU-only, the public 30-cycle counterbalanced benchmark measured AnyNPU Q4 block-64 at **441.5 tok/s aggregate mean** vs basic Ollama `smollm:135m` Q4_0 **396.2 tok/s** (**+11.5% aggregate, +12.3% paired median speedup**, 22/30 paired cycles won; best 551.3 vs 490.6 tok/s), up from 6.57 tok/s for the previous scalar engine. Shared-machine load varies results (smaller or heavy-load runs ranged from +3.5% to about −10%); Q4 is lossy and requires `--repeat-penalty 1.1` for coherent SmolLM-135M greedy output; Q8 is the quality-preserving reduced-memory mode. No GPU/NPU LLM speedup is claimed.
 
-Full details and caveats: [docs/NATIVE_RUST_LLM.md](docs/NATIVE_RUST_LLM.md).
+Full details, raw data and caveats: [docs/BENCHMARK_RESULT.md](docs/BENCHMARK_RESULT.md) and [docs/NATIVE_RUST_LLM.md](docs/NATIVE_RUST_LLM.md).
 
 ---
 

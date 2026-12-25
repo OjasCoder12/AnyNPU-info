@@ -60,10 +60,13 @@ hardware matrix and limitations live in the main repository:
   divides SmolLM-135M's 576/192/1536/49152 dimensions without padding).
 - ARMv8.2 `SDOT` kernels on aarch64 (portable scalar fallback): Q4 packed
   bytes consumed directly by SDOT with precomputed `8*sum(qx)` bias correction,
-  4-row paired decode path, fused QKV/gate-up projections, RoPE sin/cos tables
-  computed once per position, vectorized degree-6 polynomial exp for SiLU and
-  softmax, and a persistent per-thread-count worker pool (default 3 threads on
-  Apple Silicon, configurable with `--threads`).
+  4-row paired decode path, NEON-vectorized int8 activation quantization with
+  optional Q4 bias correction, NEON RMSNorm, fused three-query-head attention
+  helpers (`dot3`/`axpy3`) with KV blocks walked once per layer and in-place
+  query/key slices, fused QKV/gate-up projections, RoPE sin/cos tables computed
+  once per position, vectorized degree-6 polynomial exp for SiLU and softmax,
+  and a persistent per-thread-count worker pool (default 3 threads on Apple
+  Silicon, configurable with `--threads`).
 
 ## SmolLM-135M CPU benchmark (Apple M1, 8 GB)
 
@@ -71,29 +74,40 @@ Shared machine, CPU-only: Metal initialization fails in this VM, so Ollama
 0.32.3 `smollm:135m` (Q4_0 GGUF, llama.cpp 4 threads, Accelerate BLAS) was run
 with `OLLAMA_ARG_DEVICE=none LLAMA_ARG_DEVICE=none OLLAMA_LLM_LIBRARY=cpu`.
 AnyNPU ran HuggingFaceTB/SmolLM-135M safetensors with prompt `Hello`
-(token id 19556), greedy, repeat penalty 1.1, 32 generated tokens. Requests
-were interleaved cycle by cycle under the same system load:
+(token id 19556), greedy, repeat penalty 1.1, 32 generated tokens. The public
+run used 30 pairwise cycles with request order alternating each cycle under
+shared system load (~5–6):
 
-| Runtime | Median tok/s | Best tok/s | Notes |
+| Metric | AnyNPU Q4 block-64 | Ollama Q4_0 | Improvement |
 |---|---|---|---|
-| Ollama `smollm:135m` Q4_0 (llama.cpp, 4 threads) | 350.4 | 426.6 | 7 tokens/request until EOS; decode-only speed |
-| AnyNPU Q4 block-64 (default 3 threads) | **393.2** | **475.2** | Final alternating run, +10–12% median/best |
-| AnyNPU Q8 block-64 (3 threads) | ~289 | ~300 | Coherent quality mode |
-| AnyNPU F32 (3 threads) | ~29–46 | — | Exact reference; memory-bound |
+| Paired speedup (median of per-cycle ratios) | — | — | **1.123× (+12.3%)** |
+| Aggregate mean decode throughput | **441.5 tok/s** | 396.2 tok/s | **+11.5%** |
+| Marginal median throughput | 473.7 tok/s | 413.5 tok/s | +14.6% |
+| Best observed cycle | 551.3 tok/s | 490.6 tok/s | +12.4% |
+| Paired cycles won | **22 / 30** | 8 / 30 | — |
 
-Previous scalar F32 engine: 6.57 tok/s. Single-thread Q4 now ~242 tok/s; the
-default 3-thread pool reaches ~393–462 tok/s at 32 tokens (~334 tok/s at 128
-tokens as attention grows).
+Other modes: AnyNPU Q8 block-64 (3 threads) ~240–300 tok/s (coherent quality
+mode); F32 (3 threads) ~29–46 tok/s (exact reference, memory-bound). Previous
+scalar F32 engine: 6.57 tok/s. Controlled single-thread CPU-time checks on 128
+tokens showed about a 5% reduction from the latest NEON/attention changes
+versus the previous optimized build.
 
-**Honest caveats:** results depend heavily on background load — at load average
-~3.3 AnyNPU was 458.8 vs Ollama 416.2 tok/s (+10%); at load ~7 it was 358.8 vs
-Ollama 398.7 tok/s (-10%). Treat it as parity-to-slightly-faster under moderate
-load, not a guaranteed win. Q4 is lossy on this tiny model: plain greedy
-sampling degenerates into repetition; `--repeat-penalty 1.1` produces coherent
-text. Q8 is the quality-preserving reduced-memory mode. GPT-2 is detected but
-not executed; a Rust-native BPE tokenizer, FlashAttention, GPU/NPU offload,
-device-resident weights and tiled prefill GEMM are not implemented and are
-reported as such by `anynpu llm info`.
+**Honest caveats:** results depend heavily on background load — per-cycle
+paired ratios ranged from 0.649 to 1.876. A smaller 7-cycle run under different
+load measured +3.5% median, and an earlier heavy-load run measured about −10%.
+Treat this as ~10–12% faster under moderate load conditions, with
+parity-to-slower possible under heavy contention — not a guaranteed win. Q4 is
+lossy on this tiny model: plain greedy sampling degenerates into repetition;
+`--repeat-penalty 1.1` produces coherent text. Q8 is the quality-preserving
+reduced-memory mode. GPT-2 is detected but not executed; a Rust-native BPE
+tokenizer, FlashAttention, GPU/NPU offload, device-resident weights and tiled
+prefill GEMM are not implemented and are reported as such by `anynpu llm
+info`.
+
+Raw data, configuration and reproduction:
+[`benchmarks/smollm-135m-m1-cpu.json`](../benchmarks/smollm-135m-m1-cpu.json),
+[BENCHMARK_RESULT.md](BENCHMARK_RESULT.md), and in the main repository
+[`benchmarks/README.md`](https://github.com/OjasCoder12/AnyNPU/blob/main/benchmarks/README.md).
 
 ## Reproduce
 
