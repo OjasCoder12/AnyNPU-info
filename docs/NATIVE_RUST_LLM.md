@@ -143,6 +143,6 @@ PYTHONPATH=src python3 -m anynpu llm generate MODEL_DIR \
   --prompt "Hello" --max-tokens 32 --quantize-q8 --repeat-penalty 1.1
 ```
 
-Test status in the main repository: Rust 81 passed; Python base 362 passed,
-24 skipped; with optional tools 386 passed; smoke 20 passed, 1 skipped; ruff
+Test status in the main repository: Rust 81 passed; Python base 365 passed,
+24 skipped; with optional tools 389 passed; smoke 20 passed, 1 skipped; ruff
 clean. No release/tag was created for this change set.
