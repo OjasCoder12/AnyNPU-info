@@ -117,7 +117,7 @@ Bundle format (`anynpu.json`, `format: anynpu-model-bundle-v1`):
   "model": "model.onnx",
   "task": null,
   "source": "local:/path/model.onnx",
-  "anynpu_version": "0.5.0",
+  "anynpu_version": "1.0.0",
   "inputs": [{"name": "input", "shape": [1, 8], "type": "tensor(float)"}],
   "outputs": [{"name": "logits", "shape": [1, 4], "type": "tensor(float)"}],
   "notes": []
