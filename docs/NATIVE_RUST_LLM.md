@@ -106,15 +106,15 @@ by `anynpu llm info`.
 
 **Colab Tesla T4 update:** a separate PyTorch accelerator backend
 (`anynpu.torch_llm`, `anynpu llm bench --backend torch`, auto-selected on CUDA)
-now runs Hugging Face causal LMs on CUDA/MPS/CPU and uses compiled static
-KV-cache generation for single-stream decode. On a Colab Tesla T4 it measured
-**21,548.32 tok/s median aggregate** at batch 1536, 32 tokens, with 99.8% avg /
-100% max GPU utilization (verification runs 18.6k–21.8k tok/s), vs **515.83
-tok/s median single-stream** for Ollama `smollm:135m` on the same T4 (41.77×
-aggregate). Single-stream AnyNPU Torch measured 118.91 tok/s (151.67 tok/s
-earlier same-commit verification), still slower than Ollama's Q4_0 runtime; the
-21.5k result is batched aggregate, not single-user latency. The Rust engine
-itself remains CPU-only. Charts and raw data:
+now runs Hugging Face causal LMs on CUDA/MPS/CPU and uses a Triton int8
+CUDA-graph decoder for greedy single-stream decode. On a Colab Tesla T4 it
+measured **708.84 tok/s median single-stream** (best 717.14; 5-run verification
+709.15) — **1.36× faster than Ollama's 521.82 tok/s** Q4_0 run on the same T4 —
+and **19,519.67 tok/s median aggregate** at batch 1024, 32 tokens, with 99.9%
+avg / 100% max GPU utilization (fp16 batched path; earlier runs reached
+21.5k). Single-stream uses int8 group-64 weight-only quantization, is greedy
+and limited to 256 cache positions; the Rust engine itself remains CPU-only.
+Charts and raw data:
 [`benchmarks/README.md`](https://github.com/OjasCoder12/AnyNPU/blob/main/benchmarks/README.md),
 [`benchmarks/smollm-135m-t4-colab.json`](../benchmarks/smollm-135m-t4-colab.json),
 and [`BENCHMARK_RESULT.md`](BENCHMARK_RESULT.md).

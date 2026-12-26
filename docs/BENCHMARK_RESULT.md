@@ -6,28 +6,27 @@ Rust `anynpu-llm` engine. Old charts are kept below alongside the new T4 charts.
 
 ## Colab Tesla T4 (CUDA): AnyNPU Torch backend vs Ollama
 
-**Headline: after adding compiled static KV-cache generation for single-stream
-decode, AnyNPU's PyTorch accelerator backend measured 21,548.32 tok/s median
-aggregate on a Tesla T4 — batch 1536 and 32 generated tokens, with 99.8%
-average / 100% max GPU utilization.** Verification runs measured 20,917.87
-tok/s (batch 1024, 32 tokens), 18,589.17 tok/s (batch 1024, 64 tokens) and
-21,187.7 tok/s (batch 1536). On the same T4, Ollama `smollm:135m` (default
-runtime, single-stream, `num_predict=32`) measured **515.83 tok/s median /
-544.02 best** over 30 cycles. The batched aggregate is **41.77× higher**;
-single-stream (batch 1) AnyNPU Torch improved from 33.32 tok/s to **118.91
-tok/s median / 122.22 best** in the sweep (151.67 median / 165.14 best in an
-earlier same-commit run), but Ollama remains **4.34× faster single-stream**
-because its Q4_0 runtime (~86 MiB weights, fused CUDA kernels) is lower
-precision than AnyNPU's fp16 (~270 MB). The 21.5k figure is batched aggregate
-throughput, not single-user latency.
+**Headline: AnyNPU Torch is now faster than Ollama on both single-stream and
+batched Tesla T4 decoding — 708.84 tok/s median single-stream vs 521.82 tok/s
+for Ollama, and 19,519.67 tok/s median aggregate at batch 1024 with 99.9%
+average / 100% max GPU utilization.** A same-session 5-run verification of the
+single-stream decoder measured 709.15 tok/s median / 713.68 best; batch 1536
+measured 19,425.83 tok/s. On the same T4, Ollama `smollm:135m` (default
+runtime, single-stream, `num_predict=32`, 30 cycles) measured **521.82 tok/s
+median / 528.93 best** (mean 519.2; all cycles generated 32 tokens). AnyNPU's
+batched aggregate is **37.41× higher** than Ollama single-stream, and AnyNPU
+single-stream is **1.36× faster** than Ollama single-stream using int8
+group-64 weight-only quantization (higher precision than Ollama's Q4_0) with a
+Triton CUDA-graph decoder.
 
 | Metric (Tesla T4, SmolLM-135M) | AnyNPU Torch backend | Ollama | Ratio |
 |---|---|---|---|
-| Aggregate decode throughput (best config) | **21,548.32 tok/s** (batch 1536) | 515.83 tok/s (single-stream) | **41.77×** |
-| Best single run in sweep | 21,597.28 tok/s | 544.02 tok/s | 39.7× |
-| GPU utilization | **99.8% avg / 100% max** | — | — |
-| Single-stream decode (batch 1) | 118.91 tok/s (151.67 earlier same-commit run) | **515.83 tok/s** | Ollama 4.34× faster |
-| Peak VRAM | 2,973 MiB (batch 1536) | — | — |
+| Single-stream decode (batch 1) | **708.84 tok/s** (Triton int8 CUDA graph; 5-run verification 709.15) | 521.82 tok/s (Q4_0) | **AnyNPU 1.36× faster** |
+| Single-stream best run | 717.14 tok/s | 528.93 tok/s | AnyNPU 1.36× faster |
+| Aggregate decode throughput (best config) | **19,519.67 tok/s** (batch 1024, fp16) | 521.82 tok/s (single-stream) | **37.41×** |
+| Batch 1536 sweep run | 19,425.83 tok/s | — | 37.2× |
+| GPU utilization | **99.9% avg / 100% max** (batch 1024); 100% (batch 1) | — | — |
+| Peak VRAM | 3,255 MiB (batch 1024); 2,039 MiB (batch 1) | — | — |
 
 Raw data:
 [`benchmarks/smollm-135m-t4-colab.json`](../benchmarks/smollm-135m-t4-colab.json).
@@ -51,20 +50,23 @@ Charts are rendered from the raw JSON by
 
 ### Colab T4 caveats
 
-- The 21.5k result is aggregate batched decode throughput at batch 1024–1536,
-  not single-stream latency; single-stream AnyNPU Torch is 118.91 tok/s
-  (151.67 tok/s earlier same-commit run) vs Ollama 515.83 tok/s.
-- Single-stream AnyNPU Torch uses compiled static KV-cache generation
-  (`torch.compile` CUDA graphs, enabled by default on CUDA); the first compiled
-  call takes about 60 s on the Colab 2-vCPU runtime and is excluded from timed
-  decode.
+- The 19.5k result is aggregate batched decode throughput at batch 1024–1536
+  (fp16 path), not single-stream latency; single-stream AnyNPU Torch is
+  708.84 tok/s (5-run verification 709.15) vs Ollama 521.82 tok/s.
+- Single-stream AnyNPU Torch uses a Triton int8-weight CUDA-graph decoder
+  (symmetric int8 group-64 quantization, greedy, up to 256 cache positions);
+  Triton compilation, graph capture and warmup replays are excluded from timed
+  decode. Other sampling settings or longer sequences fall back to the fp16
+  static-cache/manual path, and batched decode remains fp16.
 - AnyNPU's Torch backend is PyTorch/Transformers, separate from the
-  CPU-only Rust `anynpu-llm` engine.
-- Ollama ran with default settings and only `num_predict=32`; some cycles
-  stopped early at EOS (`eval_count` 11–17) but decode tokens/s uses
+  CPU-only Rust `anynpu-llm` engine; the Triton decoder is an optional CUDA
+  path inside the Torch backend.
+- Ollama ran with default settings and only `num_predict=32`; all 30 cycles
+  generated 32 tokens in this run and decode tokens/s uses
   `eval_count / eval_duration`.
-- T4 runs are cloud/shared; repeated batched AnyNPU runs measured
-  18.6k–21.8k tok/s.
+- T4 runs are cloud/shared; this sweep measured 19.4k–19.5k tok/s at batch
+  1024–1536 while earlier same-day runs of the unchanged fp16 batched path
+  reached 21.5k tok/s.
 
 ## Apple M1 CPU: AnyNPU Rust Q4 engine vs Ollama
 
