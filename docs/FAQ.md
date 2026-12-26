@@ -50,7 +50,7 @@ On Apple M1 (8 GB, CPU-only because Metal initialization fails in this VM), the 
 
 **Tests and smoke test**
 
-- Python base suite without `onnx`: **365 passed, 24 skipped**; with optional extras (`onnx`, PyTorch, Transformers, scikit-learn): **389 passed**.
+- Python base suite without `onnx`: **368 passed, 24 skipped**; with optional extras (`onnx`, PyTorch, Transformers, scikit-learn): **392 passed**.
 - Rust workspace: **81 passed** (`cd rust && cargo test --workspace`); release build succeeds.
 - Smoke test: **20 passed, 0 failed, 1 skipped** without `onnx`; lint clean.
 
